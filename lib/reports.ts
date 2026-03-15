@@ -8,11 +8,7 @@ export interface AttendanceGridRow {
     attendance: Record<number, string>
 }
 
-export interface MDMMonthlyStats {
-    totalRiceKg: number
-    totalWheatKg: number
-    totalMealsServed: number
-}
+
 
 // Helper: Get start/end timestamps for a month
 function getMonthRange(month: number, year: number) {
@@ -103,24 +99,4 @@ export async function getMonthlyAttendance(month: number, year: number): Promise
     return Object.values(rowMap).sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export async function getMDMMonthlyStats(month: number, year: number): Promise<MDMMonthlyStats> {
-    const { startTs, endTs } = getMonthRange(month, year)
 
-    const { data: reports, error } = await supabase
-        .from('mdm_daily_registers')
-        .select('rice_used_kg, wheat_used_kg, primary_count, upper_primary_count')
-        .gte('report_date', startTs)
-        .lte('report_date', endTs)
-
-    if (error || !reports) return { totalRiceKg: 0, totalWheatKg: 0, totalMealsServed: 0 }
-
-    let stats = { totalRiceKg: 0, totalWheatKg: 0, totalMealsServed: 0 }
-
-    reports.forEach(r => {
-        stats.totalRiceKg += Number(r.rice_used_kg) || 0
-        stats.totalWheatKg += Number(r.wheat_used_kg) || 0
-        stats.totalMealsServed += (Number(r.primary_count) || 0) + (Number(r.upper_primary_count) || 0)
-    })
-
-    return stats
-}
